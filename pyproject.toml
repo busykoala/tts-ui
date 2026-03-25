@@ -1,0 +1,17 @@
+[project]
+name = "tts-experiments"
+version = "0.1.0"
+description = "German TTS experiments using Chatterbox Multilingual"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "chatterbox-tts @ git+https://github.com/resemble-ai/chatterbox.git",
+    "soundfile>=0.12",
+    "librosa>=0.10.0",
+    "datasets>=2.19.0",
+]
+
+[tool.uv]
+# chatterbox-tts pins numpy<1.26, but 1.25.x has no Python 3.12 wheels.
+# numpy 1.26+ is backwards-compatible for everything chatterbox uses.
+override-dependencies = ["numpy>=1.26", "ml-dtypes>=0.3", "pandas>=2.2"]
