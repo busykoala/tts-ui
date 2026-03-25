@@ -9,6 +9,8 @@ dependencies = [
     "soundfile>=0.12",
     "librosa>=0.10.0",
     "datasets>=2.19.0",
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
 ]
 
 [tool.uv]
