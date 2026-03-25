@@ -25,7 +25,7 @@ async def _startup_tasks() -> None:
         print(f"Warning: ref download failed — {exc}")
     try:
         await asyncio.to_thread(get_model)
-        print("TTS model ready.")
+        print("TTS model ready (main process).")
     except Exception as exc:
         print(f"Warning: model pre-load failed — {exc}")
 

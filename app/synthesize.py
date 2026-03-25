@@ -3,7 +3,7 @@ from pathlib import Path
 
 import soundfile as sf
 
-from .tts import chunk_text, load_model, synthesize as _synthesize
+from .tts import chunk_text, load_model, synthesize
 
 ASSETS = Path("assets")
 _model = None
@@ -20,7 +20,7 @@ def render(text: str, voice_id: str) -> bytes:
     """Synthesize *text* with the chosen voice and return a WAV byte string."""
     ref_file = str(ASSETS / f"{voice_id}.wav")
     chunks = chunk_text(text)
-    audio, sr = _synthesize(get_model(), ref_file, chunks)
+    audio, sr = synthesize(get_model(), ref_file, chunks)
     buf = io.BytesIO()
     sf.write(buf, audio, sr, format="WAV")
     return buf.getvalue()

@@ -15,15 +15,14 @@ class Voice(BaseModel):
 
 def list_voices() -> list[Voice]:
     voices = []
-    for wav in sorted(ASSETS.glob("ref_*.wav")):
+    for n, wav in enumerate(sorted(ASSETS.glob("ref_*.wav")), 1):
         vid = wav.stem
         try:
-            num = int(vid.removeprefix("ref_"))
             data, sr = sf.read(str(wav))
             duration = round(len(data) / sr, 1)
         except Exception:
             continue
         txt = wav.with_suffix(".txt")
         transcript = txt.read_text(encoding="utf-8").strip()[:100] if txt.exists() else ""
-        voices.append(Voice(id=vid, name=f"Voice {num}", transcript=transcript, duration=duration))
+        voices.append(Voice(id=vid, name=f"Stimme {n}", transcript=transcript, duration=duration))
     return voices

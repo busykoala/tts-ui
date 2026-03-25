@@ -77,7 +77,7 @@ def download_refs(
 
         seen_speakers.add(spk_id)
         saved += 1
-        stem = f"ref_{saved:02d}"
+        stem = f"ref_{spk_id}"
 
         sf.write(str(ASSETS / f"{stem}.wav"), audio, TARGET_SR, subtype="PCM_16")
         (ASSETS / f"{stem}.txt").write_text(text, encoding="utf-8")

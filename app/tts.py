@@ -67,7 +67,8 @@ def synthesize(
 
     segments: list[np.ndarray] = []
     for i, chunk in enumerate(chunks, 1):
-        print(f"[{i}/{len(chunks)}] {chunk[:70]}{'…' if len(chunk) > 70 else ''}")
+        ellipsis = "\u2026" if len(chunk) > 70 else ""
+        print(f"[{i}/{len(chunks)}] {chunk[:70]}{ellipsis}")
         wav = model.generate(chunk, language_id=language_id, audio_prompt_path=ref_file)
         segments.append(wav.squeeze().cpu().numpy())
 
@@ -80,3 +81,40 @@ def synthesize(
             parts.append(silence)
         parts.append(seg)
     return np.concatenate(parts).astype(np.float32), sr
+
+
+# ── Worker-process helpers for parallel synthesis ──────────────────────────
+
+_worker_model: ChatterboxMultilingualTTS | None = None
+_worker_last_ref: str | None = None  # cached so prepare_conditionals isn't repeated
+
+
+def _worker_init() -> None:
+    """Load the TTS model inside a worker process (called once per worker)."""
+    global _worker_model
+    print(f"[worker {os.getpid()}] Loading TTS model …", flush=True)
+    _worker_model = load_model()
+    print(f"[worker {os.getpid()}] Model ready.", flush=True)
+
+
+def _worker_noop() -> None:
+    """No-op submitted at startup to force worker processes to spawn."""
+
+
+def _worker_generate(args: tuple) -> np.ndarray:
+    """Synthesise one chunk in a worker process; returns float32 NumPy array.
+
+    ``args`` is ``(chunk_text, ref_file_path, language_id)``.
+    """
+    global _worker_last_ref
+    chunk, ref_file, language_id = args
+    if _worker_model is None:
+        raise RuntimeError("Worker model not initialised")
+    # Only re-embed the reference audio when it changes between tasks.
+    if ref_file != _worker_last_ref:
+        _worker_model.prepare_conditionals(ref_file)
+        _worker_last_ref = ref_file
+    ellipsis = "\u2026" if len(chunk) > 60 else ""
+    print(f"[worker {os.getpid()}] {chunk[:60]}{ellipsis}", flush=True)
+    wav = _worker_model.generate(chunk, language_id=language_id)  # conds already cached
+    return wav.squeeze().cpu().numpy().astype(np.float32)
