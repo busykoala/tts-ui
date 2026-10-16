@@ -1,0 +1,11 @@
+image:
+  repository: ghcr.io/busykoala/tts-ui
+  digest: ""
+revision: main
+hostname: tts-ui.blizzard.busykoala.io
+gateway:
+  name: blizzard
+  namespace: gateway-system
+  listener: https-6
+voicesClaim: tts-ui-voices
+inferenceBase: http://inference-api.inference.svc.cluster.local:8080/v1

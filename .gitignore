@@ -1,13 +1,24 @@
-assets/
-output.wav
+# Private reference recordings, transcripts and provenance
+/assets/
 
-# Python-generated files
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+kubeconfig*
+*.pem
+*.key
+
+# Generated files
 __pycache__/
+.ruff_cache/
 *.py[oc]
+.venv/
 build/
 dist/
 wheels/
-*.egg-info
-
-# Virtual environments
-.venv
+*.egg-info/
+output.*
+.DS_Store
+*.swp
+*.swo

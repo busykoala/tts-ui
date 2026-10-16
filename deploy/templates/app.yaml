@@ -1,0 +1,120 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tts-ui
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: tts-ui
+  template:
+    metadata:
+      labels:
+        app: tts-ui
+      annotations:
+        tts-ui/revision: {{ .Values.revision | quote }}
+        tts-ui/release: {{ .Release.Revision | quote }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}@{{ required "Set image.digest to the published immutable digest" .Values.image.digest }}"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: APP_ORIGIN
+              value: "https://{{ .Values.hostname }}"
+            - name: INFERENCE_API_BASE
+              value: {{ .Values.inferenceBase | quote }}
+            - name: INFERENCE_MODEL
+              value: tts-1
+          envFrom:
+            - secretRef:
+                name: tts-ui-app
+            - secretRef:
+                name: tts-ui-session
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            failureThreshold: 30
+            periodSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+          volumeMounts:
+            - name: voices
+              mountPath: /app/assets
+              readOnly: true
+            - name: temporary
+              mountPath: /tmp
+      volumes:
+        - name: voices
+          persistentVolumeClaim:
+            claimName: {{ .Values.voicesClaim }}
+        - name: temporary
+          emptyDir:
+            sizeLimit: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tts-ui
+spec:
+  selector:
+    app: tts-ui
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: tts-ui
+spec:
+  parentRefs:
+    - name: {{ .Values.gateway.name }}
+      namespace: {{ .Values.gateway.namespace }}
+      sectionName: {{ .Values.gateway.listener }}
+  hostnames:
+    - {{ .Values.hostname | quote }}
+  rules:
+    - timeouts:
+        request: 60s
+        backendRequest: 60s
+      backendRefs:
+        - name: tts-ui
+          port: 80

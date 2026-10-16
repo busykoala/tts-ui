@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f6f4ee" />
+    <title>Anmelden · Text vorlesen</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body class="login-page">
+    <main class="login-main">
+      <h1>Text vorlesen</h1>
+      <p class="login-intro">Ein guter Text. Eine Stimme. Zeit zum Zuhören.</p>
+      <form action="/login" method="post" class="login-form">
+        <label for="password">Passwort</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required autofocus aria-describedby="login-error" />
+        <p id="login-error" class="login-error" role="alert" {{ERROR_HIDDEN}}>{{ERROR}}</p>
+        <button class="primary" type="submit">Anmelden</button>
+      </form>
+      <footer class="site-footer"><a href="/source">Quellcode</a></footer>
+    </main>
+  </body>
+</html>
