@@ -36,7 +36,7 @@ async def lifespan(app: FastAPI):
                 "INFERENCE_API_BASE", "https://inference.blizzard.busykoala.io/v1"
             ),
             os.getenv("INFERENCE_API_KEY", ""),
-            os.getenv("INFERENCE_MODEL", "tts-1"),
+            os.getenv("INFERENCE_MODEL", "speech"),
         )
         app.state.jobs = JobManager(app.state.speech)
         app.state.jobs.start()

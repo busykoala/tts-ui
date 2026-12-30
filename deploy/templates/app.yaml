@@ -40,7 +40,7 @@ spec:
             - name: INFERENCE_API_BASE
               value: {{ .Values.inferenceBase | quote }}
             - name: INFERENCE_MODEL
-              value: tts-1
+              value: speech
           envFrom:
             - secretRef:
                 name: tts-ui-app
