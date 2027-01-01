@@ -12,12 +12,14 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
+from . import telemetry
 from .auth import AccessMiddleware, AuthConfig, LoginLimiter, login, login_page
 from .jobs import JobManager
 from .speech import MEDIA_TYPES, SpeechError, SpeechService, SynthRequest
 from .voices import ASSETS, ROOT, Voice, list_voices, voice_catalog
 
 load_dotenv(ROOT / ".env")
+telemetry.start()
 STATIC = Path(__file__).resolve().parent / "static"
 AUTH = AuthConfig.from_env()
 LOGIN_TEMPLATE = (STATIC / "login.html").read_text(encoding="utf-8")
@@ -44,9 +46,12 @@ async def lifespan(app: FastAPI):
             yield
         finally:
             await app.state.jobs.close()
+            telemetry.flush()
 
 
-app = FastAPI(title="Text vorlesen", lifespan=lifespan)
+app = FastAPI(
+    title="Text vorlesen", lifespan=lifespan, telemetry=telemetry.fastapi_settings()
+)
 app.add_middleware(AccessMiddleware, config=AUTH)
 app.add_middleware(
     SessionMiddleware,

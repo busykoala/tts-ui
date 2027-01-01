@@ -41,6 +41,10 @@ spec:
               value: {{ .Values.inferenceBase | quote }}
             - name: INFERENCE_MODEL
               value: speech
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: {{ .Values.otlpEndpoint | quote }}
+            - name: OTEL_SERVICE_NAME
+              value: tts-ui
           envFrom:
             - secretRef:
                 name: tts-ui-app

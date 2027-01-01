@@ -17,4 +17,4 @@ LABEL org.opencontainers.image.source="https://github.com/busykoala/tts-ui" \
     org.opencontainers.image.revision=$REVISION
 USER 10001:10001
 EXPOSE 8080
-CMD ["uvicorn", "app.server:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips", "10.244.0.0/16"]
+CMD ["uvicorn", "app.server:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips", "10.244.0.0/16", "--no-access-log"]

@@ -122,10 +122,15 @@ Other application routes, docs, previews and audio are protected. Use HTTPS in
 production: cookie security follows `APP_ORIGIN`. The internal-only service trusts
 proxy headers from the cluster Gateway; do not expose its container port directly.
 
-Run `uv run ruff check app`, `uv run ruff format --check app` and
-`node --check app/static/app.js` for basic checks. Manual/browser verification and
-audio checks use temporary scripts outside this repository; no test files are
-included. CI additionally smoke-tests authentication and image isolation.
+With `OTEL_EXPORTER_OTLP_ENDPOINT` set the app sends traces over OTLP/HTTP and logs
+JSON lines; `app/telemetry.py` lists what may leave, never a text, a voice or a query
+string.
+
+Run `uv run ruff check app tests`, `uv run ruff format --check app tests`,
+`uv run python -m unittest discover -s tests` and `node --check app/static/app.js`
+for basic checks. Manual/browser verification and audio checks use temporary scripts
+outside this repository; the only test file guards what leaves with the telemetry.
+CI additionally smoke-tests authentication and image isolation.
 
 ## License
 

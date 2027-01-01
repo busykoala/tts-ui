@@ -8,4 +8,6 @@ gateway:
   namespace: gateway-system
   listener: https-6
 voicesClaim: tts-ui-voices
+# Where the traces go (app/telemetry.py). Empty: no traces, and logs as plain text.
+otlpEndpoint: http://alloy.observability:4318
 inferenceBase: http://inference-api.inference.svc.cluster.local:8080/v1

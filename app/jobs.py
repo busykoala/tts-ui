@@ -9,6 +9,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
+from opentelemetry import trace
+
+from . import telemetry
 from .speech import SpeechError, SpeechService, SynthRequest
 
 logger = logging.getLogger(__name__)
@@ -21,6 +24,7 @@ class SynthesisJob:
     request: SynthRequest | None
     format: str
     total_chunks: int
+    origin: trace.SpanContext  # the request that queued it
     state: str = "queued"
     completed_chunks: int = 0
     error: str | None = None
@@ -86,6 +90,7 @@ class JobManager:
             request,
             request.format,
             sum(p.is_speech for p in request.plan()),
+            trace.get_current_span().get_span_context(),
         )
         self.jobs[job.id] = job
         self.queue.append(job)
@@ -118,9 +123,16 @@ class JobManager:
                 job = self.queue.popleft()
                 self.active = job
                 path = Path(self.storage.name) / f"{job.id}.{job.format}"
-                self.active_task = asyncio.create_task(
-                    self.speech.synthesize(job.request, job.update_progress)
+                # Linked, not below it: the request has ended long ago.
+                span = telemetry.tracer.start_span(
+                    "synthesis",
+                    links=[trace.Link(job.origin)],
+                    attributes={"synthesis.sections": job.total_chunks},
                 )
+                with trace.use_span(span):
+                    self.active_task = asyncio.create_task(
+                        self.speech.synthesize(job.request, job.update_progress)
+                    )
                 try:
                     audio = await self.active_task
                     path.write_bytes(audio)
@@ -132,7 +144,8 @@ class JobManager:
                 except SpeechError as exc:
                     job.state, job.error = "failed", str(exc)
                 except Exception:
-                    logger.exception("Synthesis job %s failed", job.id)
+                    with trace.use_span(span):
+                        logger.exception("Synthesis job %s failed", job.id)
                     job.state, job.error = (
                         "failed",
                         "Die Aufnahme konnte nicht erstellt werden. Bitte erneut versuchen.",
@@ -141,6 +154,10 @@ class JobManager:
                     if job.state != "completed":
                         path.unlink(missing_ok=True)
                     job.finished_at, job.request = time.monotonic(), None
+                    span.set_attribute("synthesis.outcome", job.state)
+                    if job.state == "failed":
+                        span.set_status(trace.StatusCode.ERROR)
+                    span.end()
                     self.active, self.active_task = None, None
             self.ready.clear()
 
