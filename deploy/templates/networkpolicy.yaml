@@ -6,9 +6,7 @@ spec:
   podSelector:
     matchLabels: {app: tts-ui}
   policyTypes: [Ingress, Egress]
-  ingress:
-    - from:
-        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: gateway-system}}
+  ingress: []
   egress:
     - to:
         - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
@@ -18,3 +16,16 @@ spec:
       ports: [{port: 8080}]
     - to:
         - podSelector: {}
+---
+# Cilium gives Gateway traffic the reserved ingress identity, which a NetworkPolicy cannot select.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: tts-ui-gateway-ingress
+spec:
+  endpointSelector:
+    matchLabels: {app: tts-ui}
+  ingress:
+    - fromEntities: [ingress]
+      toPorts:
+        - ports: [{port: "8080", protocol: TCP}]
