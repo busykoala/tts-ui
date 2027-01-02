@@ -9,9 +9,6 @@ spec:
   ingress: []
   egress:
     - to:
-        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
-      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
-    - to:
         - namespaceSelector: {"matchLabels": {"kubernetes.io/metadata.name": "inference"}}
       ports: [{port: 8080}]
     - to:
@@ -32,3 +29,9 @@ spec:
     - fromEntities: [ingress]
       toPorts:
         - ports: [{port: "8080", protocol: TCP}]
+  egress:
+    # Only names inside the cluster, so that nothing can leave hidden in a DNS query.
+    - toEndpoints: [{matchLabels: {k8s:io.kubernetes.pod.namespace: kube-system, k8s-app: kube-dns}}]
+      toPorts:
+        - ports: [{port: "53", protocol: ANY}]
+          rules: {dns: [{matchPattern: "**.cluster.local"}]}
