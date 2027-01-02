@@ -8,7 +8,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libsndfi
     && groupadd --gid 10001 tts && useradd --uid 10001 --gid tts --no-create-home tts
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md LICENSE ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN uv sync --frozen --no-dev --no-install-project \
+    # Only needed to build; an intruder could install tools with them.
+    && pip uninstall --yes uv pip
 COPY app/ ./app/
 ARG REVISION=main
 ENV APP_REVISION=$REVISION
